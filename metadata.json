@@ -1,0 +1,8 @@
+{
+  "name": "KGM İhlal Takip",
+  "description": "Telegram üzerinden plakayla KGM otoyol/köprü ihlalli geçiş sorgulaması yapan, yapay zeka (Gemini 3.5 Flash) ile captcha doğrulamalarını otomatik aşan ve detaylı rapor sunan akıllı bot paneli.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
