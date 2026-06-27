@@ -21,18 +21,14 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
-// Intercept all native fetch calls to automatically attach the stored authentication token
-const originalFetch = window.fetch;
-window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+// Custom fetch helper to automatically attach the stored authentication token
+const apiFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const token = localStorage.getItem('auth_token');
-  if (token) {
-    init = init || {};
-    init.headers = {
-      ...init.headers,
-      'Authorization': `Bearer ${token}`
-    };
-  }
-  return originalFetch(input, init);
+  const headers = {
+    ...(init?.headers || {}),
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+  };
+  return window.fetch(input, { ...init, headers });
 };
 
 interface QueryHistory {
@@ -112,7 +108,7 @@ export default function App() {
       }
 
       try {
-        const res = await fetch('/api/auth/check');
+        const res = await apiFetch('/api/auth/check');
         if (res.ok) {
           const data = await res.json();
           if (data.authenticated) {
@@ -138,7 +134,7 @@ export default function App() {
     if (!localStorage.getItem('auth_token')) return;
     if (!silent) setIsLoadingConfig(true);
     try {
-      const res = await fetch('/api/config');
+      const res = await apiFetch('/api/config');
       if (res.status === 401) {
         localStorage.removeItem('auth_token');
         setIsAuthenticated(false);
@@ -174,7 +170,7 @@ export default function App() {
     e.preventDefault();
     setSaveStatus('saving');
     try {
-      const res = await fetch('/api/config', {
+      const res = await apiFetch('/api/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -198,7 +194,7 @@ export default function App() {
   // Toggle active status
   const handleToggleBot = async () => {
     try {
-      const res = await fetch('/api/config/toggle-bot', { method: 'POST' });
+      const res = await apiFetch('/api/config/toggle-bot', { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
         setConfig(data);
@@ -212,7 +208,7 @@ export default function App() {
   const handleClearAll = async () => {
     if (!confirm('Tüm sorgu geçmişini ve sistem günlüklerini temizlemek istediğinize emin misiniz?')) return;
     try {
-      const res = await fetch('/api/config/clear', { method: 'POST' });
+      const res = await apiFetch('/api/config/clear', { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
         setConfig(data);
@@ -233,7 +229,7 @@ export default function App() {
     setActiveTab('dashboard');
 
     try {
-      const res = await fetch('/api/search', {
+      const res = await apiFetch('/api/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plate: plateQuery })
@@ -258,7 +254,7 @@ export default function App() {
     if (!newPlate.trim()) return;
     setIsSavingVehicle(true);
     try {
-      const res = await fetch('/api/vehicles', {
+      const res = await apiFetch('/api/vehicles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plate: newPlate, owner: newOwner })
@@ -279,7 +275,7 @@ export default function App() {
   // Delete a saved vehicle profile
   const handleDeleteVehicle = async (id: string) => {
     try {
-      const res = await fetch(`/api/vehicles/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/api/vehicles/${id}`, { method: 'DELETE' });
       if (res.ok) {
         const data = await res.json();
         setConfig(data);
@@ -300,7 +296,7 @@ export default function App() {
     setActiveTab('dashboard');
 
     try {
-      const res = await fetch('/api/search', {
+      const res = await apiFetch('/api/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plate })
@@ -363,7 +359,7 @@ export default function App() {
       });
 
       try {
-        const res = await fetch('/api/search', {
+        const res = await apiFetch('/api/search', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ plate: currentVehicle.plate })
@@ -458,7 +454,7 @@ export default function App() {
     setLoginError('');
 
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
